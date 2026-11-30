@@ -3,7 +3,7 @@
 Draft 0.1 — 1 December 2026. Working document. Master's-paper level target.
 
 Draft 0.2, 1 December 2026. Section 6 written out as equations with a symbol table,
-section 7 filled with seven falsifiable predictions and their measured results, section 8
+section 7 filled with eight falsifiable predictions and their measured results, section 8
 given as a runnable plan and answered, section 2 given author-year citations. The toy is
 `toy/sim.py`, standard library, seven experiments, under a second to run. Nothing above
 this line was rewritten.
@@ -166,8 +166,8 @@ be checked against it, not to replace it:
 > nonlinearity on the winning bid.
 
 Written out below. Time is discrete, t = 0, 1, 2, ..., and there are N drives indexed by
-i. A run of the whole system is `toy/sim.py`; every equation here has a line in that
-file, and the number in the heading is the equation number used in the code comments.
+i. A run of the whole system is `toy/sim.py`; every equation here has a line in that file,
+and where the code carries a comment it uses the same equation number as the heading.
 
 ### Symbols
 
@@ -373,10 +373,13 @@ where it is.
 
 The postman originates nothing. It sets how sharply to arbitrate (tau), how much weight
 values carry against demands (lambda), and how to model itself (M, m), and it is trained
-to make the being attend to what it values over a horizon gamma. In `sim.py` lambda and
-tau are learned and M is trained on the self-model loss; in `model.py` the same three
-roles are played by a language model's parameters, read at the probe "I value" and
-updated by the outcome loss. Section 8 says how far each implementation gets.
+to make the being attend to what it values over a horizon gamma. What the two
+implementations actually do is narrower than this. In `sim.py`, tau is learned by equation
+7 and M is trained on the self-model loss, but lambda is a fixed gain of 0.8 and J itself
+is never optimised, so the postman is not trained against its own stated objective. In
+`model.py` the three roles are played by a language model's parameters, read at the probe
+"I value" and updated by the outcome loss. Neither implementation closes the loop from J
+back to the policy, and 8.2 shows what that costs.
 
 ## 7. Testable predictions
 
@@ -495,10 +498,11 @@ being's actual standing.
 ### 7.2 What a result in the toy buys
 
 `sim.py` is the equations of section 6 with numbers in them, so a result in it is a
-consistency check on the architecture and nothing more. What it can do is falsify: P1 to
-P6 each state a behaviour the equations are claimed to produce, and any of them failing
-would mean the equations do not imply the behaviour attributed to them. That is the whole
-value of building it before building the larger model.
+consistency check on the architecture and nothing more. What it can do is falsify: each of
+P1 to P6 and P8 states a behaviour the equations are claimed to produce, and any of them
+failing would mean the equations do not imply the behaviour attributed to them. P8 failing
+is the clearest case, and it cost the architecture one of its claims. That is the whole
+value of building the toy before building the larger model.
 
 What it cannot do is support a claim about minds. P2 and P4 in particular have human
 analogues attached, and the analogy is an argument that the mechanism is the right kind
