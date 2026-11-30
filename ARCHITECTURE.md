@@ -595,10 +595,10 @@ it is a change to one line of the objective rather than to the architecture.
 The values live in the model's own weights, read as P(drive | "I value"), updated by the
 outcome loss; the four mechanisms of that file (inverse probability scaling, modular
 drives, the value-norm pull, outcome-based training) are the ones the ablation found
-load-bearing or not. It needs the ROCm venv:
+load-bearing or not. It needs torch:
 
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-norm
+    python model.py --ticks 80
+    python model.py --ticks 80 --no-norm
 
 The division of labour between the two files is deliberate. `sim.py` says whether the
 equations imply the behaviour. `model.py` says whether a real learned controller with a

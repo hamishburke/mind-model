@@ -25,7 +25,7 @@ the being has plurality at all.
 
 ## Reproduce
 
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --seed 11
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --seed 11 --no-norm
+    python model.py --ticks 80 --seed 11
+    python model.py --ticks 80 --seed 11 --no-norm
 
 Read `H mean` and `frac >1 alive` off the summary line.

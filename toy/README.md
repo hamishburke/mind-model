@@ -22,9 +22,9 @@ ARCHITECTURE.md section 7.
 
 ## Run the model
 
-ROCm torch lives in the ComfyUI venv, so call that python:
+Needs torch; a GPU is strongly preferred:
 
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80
+    python model.py --ticks 80
 
 That is the baseline: all four mechanisms on. It prints the value entropy H per tick
 and a summary line. H near 1.10 (log 3) means about three values are alive; H = 0
@@ -34,10 +34,10 @@ means one value has taken everything.
 
 Same seed, one switch flipped:
 
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-ips
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-modular
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-norm
-    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-outcome
+    python model.py --ticks 80 --no-ips
+    python model.py --ticks 80 --no-modular
+    python model.py --ticks 80 --no-norm
+    python model.py --ticks 80 --no-outcome
 
 Read the answer off the summary line: `H mean`, `H min`, and the fraction of ticks
 with more than one value alive. The mechanism that matters most for keeping the values

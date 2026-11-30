@@ -20,9 +20,9 @@ The metric is the value entropy H over the six drives. H near log(3) ~ 1.10 mean
 about three values are alive; H = 0 means one has taken everything; H above the
 target and steady is character.
 
-Run (ROCm torch lives in the ComfyUI venv):
-  /home/hamishburke/comfy/venv/bin/python model.py --ticks 80
-  /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-ips
+Run (needs torch; a GPU is strongly preferred):
+  python model.py --ticks 80
+  python model.py --ticks 80 --no-ips
 
 Change the hypothesis in `run()`: the drives and their growth rates, the target
 plurality, and the four switches above.
