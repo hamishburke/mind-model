@@ -108,3 +108,15 @@
 - This is the closest to character: ordered, plural, steady. Neither tyranny nor
   wandering. Weight checksum moved by 440.
 - Next: run the full loop on the 7B base; make the modules learn their own values.
+
+## 2026-12-01 02:55 (deletion-first refactor)
+- Repo put under git. Baseline commit `74dfb07`.
+- Collapsed nine toy scripts into one `toy/model.py` with four `--no-*` switches; the
+  superseded scripts are deleted and their lessons kept in `toy/EXPERIMENTS.md`.
+  Production code: 1216 lines deleted, 182 added.
+- Behaviour preserved: same seed reproduces the baseline trajectory and checksum
+  (-440.3). Ablation in `toy/ABLATION.md`.
+- Key result: weight normalisation is the load-bearing mechanism. Remove it and the
+  values collapse (0.06 of ticks plural); outcome training second (0.38); IPS and
+  modularity are insurance, not load-bearing (1.00 each).
+- Next experiment: see the report. One obvious command: `model.py --ticks 80`.
