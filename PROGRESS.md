@@ -120,3 +120,44 @@
   values collapse (0.06 of ticks plural); outcome training second (0.38); IPS and
   modularity are insurance, not load-bearing (1.00 each).
 - Next experiment: see the report. One obvious command: `model.py --ticks 80`.
+
+## 2026-12-01 04:35 (ARCHITECTURE.md draft 0.2, and the equations as code)
+- Wrote out section 6 as equations 1 to 9 with a symbol table: pressure, bid, scores and
+  attention, capacity and ignition, outcome, the value update with inverse probability
+  scaling, the norm and the entropy floor it puts under plurality, the temperature, the
+  self-model, and the postman's objective. Each symbol defined and each equation
+  justified. The draft 0.1 sketch is kept verbatim as a quote above them.
+- Filled section 7 with eight falsifiable predictions, each with the measurement and the
+  measured result. Verdicts: P3 latency, P4 ignition against reportability and P5 the
+  entropy floor are PROVEN in the model; P6 the temperature holds for c >= 1 and not
+  below it, as the derivation says; P1 rebound and P2 self-model error under load are
+  PARTIAL; P7 not run; P8 refuted.
+- Wrote section 8 as a runnable plan and answered its question. Added section 2.1 and 2.2
+  with author-year citations, verified by search: Goldstein and Kirk-Giannini 2024,
+  Gurnee et al. 2026, Rahbar 2026, Wu 2026, Dulberg et al. 2023, Sinha et al. 2026,
+  Premakumar et al. 2024, Haarnoja et al. 2018, plus the classical set.
+- Built `toy/sim.py`: the equations with numbers, standard library, seven experiments in
+  0.7 s under `/usr/bin/python3`. Every prediction above is measured by it.
+- Three results worth keeping:
+  1. P8 is refuted. The postman loses to a fixed priority rule on wellbeing, 0.462 against
+     0.694, and its plurality advantage is zero because the norm projection, not the
+     controller, is what holds the values plural. Cause diagnosed: the postman's objective
+     is circular, since it is trained to attend to what it values while its values are
+     learned from what it attends to.
+  2. The pressure-based cost of exploring has the wrong sign once the scores decorrelate
+     from the pressures, which they do: the settled temperature rises with the cost
+     instead of falling (2.46, 2.79, 3.71 at c = 0.2, 2, 10). The score-gap form is used
+     instead, and it gives tau* = 1/c, confirmed to three decimals for c >= 1.
+  3. The norm projection makes value plurality a theorem rather than a tuning outcome:
+     the minimum entropy over ||v|| = nu is attained at one coordinate up and the rest
+     equally down, and the closed form is never beaten by 20,000 random directions.
+- Two errors found by running rather than by thinking, both now fixed in the document:
+  the entropy floor was first stated at a vertex of the sphere (wrong, the check beat it),
+  and the bid log needed a floor at 0.02 or the self-model's regression target runs to
+  minus fourteen and never learns.
+- Also updated `toy/README.md` to cover both implementations.
+- Next: tie the postman's objective to W rather than to v and re-run the comparison;
+  couple the drives (fear suppresses hunger, rest relieves fear); replace the linear
+  self-model with a trained head on the language model and run P7; make the
+  pressure-based cost of exploring work; test the workspace with the Ignition Index and
+  the causal protocol from SOURCES.md.
