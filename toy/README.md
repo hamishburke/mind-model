@@ -1,19 +1,38 @@
 # toy
 
-A runnable model of the layered-consciousness architecture. Standard library only.
+One model, one command, one place to change the hypothesis.
 
-    python3 mind.py --controller fixed --ticks 20          # reflex baseline
-    python3 mind.py --controller llm --ticks 10 --model cydonia-24b            # postman, no charter
-    python3 mind.py --controller llm --charter --ticks 10 --model cydonia-24b  # postman with values
+## Run it
 
-The LLM path calls a local OpenAI-compatible endpoint (default
-`http://127.0.0.1:8080/v1`). Cold model load is ~90s; a warm run is ~20s for 10
-ticks. `--base-url` and `--model` override the endpoint.
+ROCm torch lives in the ComfyUI venv, so call that python:
 
-Drives build pressure, bid for a capacity-limited workspace, and are satisfied when
-acted on. The controller decides. `fixed` picks the loudest bid. `llm` asks the
-model; with `--charter` the model is given a value layer that outranks the bids.
-The self-model error is the gap between what the controller predicted it would
-choose and what it chose.
+    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80
 
-Results of the first three runs: `../RESULTS.md`.
+That is the baseline: all four mechanisms on. It prints the value entropy H per tick
+and a summary line. H near 1.10 (log 3) means about three values are alive; H = 0
+means one value has taken everything.
+
+## Compare baseline vs variant
+
+Same seed, one switch flipped:
+
+    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-ips
+    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-modular
+    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-norm
+    /home/hamishburke/comfy/venv/bin/python model.py --ticks 80 --no-outcome
+
+Read the answer off the summary line: `H mean`, `H min`, and the fraction of ticks
+with more than one value alive. The mechanism that matters most for keeping the values
+plural is the one whose removal drops that fraction.
+
+## Change the hypothesis
+
+Everything is in `model.py`. The drives and their growth rates are the `DRIVES` list
+at the top. The plurality target is `--target-values`. The four mechanisms are the
+`--no-*` flags wired in `main()`. The value readout is `PROBE`.
+
+## Files
+
+- `model.py` - the being.
+- `EXPERIMENTS.md` - what the eight deleted scripts taught, kept as notes.
+- `../RESULTS.md` - the run-by-run record.
