@@ -7,7 +7,7 @@ in section 7 are measured rather than asserted. Standard library only, so it run
 under /usr/bin/python3 without the torch install that model.py needs.
 
     /usr/bin/python3 sim.py              # every experiment
-    /usr/bin/python3 sim.py --exp 3      # one of 1..7
+    /usr/bin/python3 sim.py --exp 3      # one of 1..8
     /usr/bin/python3 sim.py --seed 7
     /usr/bin/python3 sim.py --check      # exit non-zero if any verdict differs from EXPECTED
 
@@ -24,6 +24,7 @@ Experiments, each testing one prediction in section 7:
                     the values collapse below it
   6  temperature    the settled temperature is 1/c for c >= 1
   7  postman        the postman against a fixed priority rule, averaged over seeds
+  8  neglect        the same controllers scored on the slow drives instead of on W
 """
 
 import argparse
@@ -73,6 +74,8 @@ EXPECTED = {
         "free H falls below floor": True},
     6: {"tau* = 1/c for c >= 1": True, "tau* != 1/c for c < 1": True},
     7: {"postman beats fixed rule on W": False},
+    8: {"postman lower L3 pressure than fixed rule": False,
+        "postman shorter L3 neglect than fixed rule": False},
 }
 
 
@@ -459,16 +462,58 @@ def exp_postman(seed, ticks=400, warm=200, seeds=10):
             out["postman (values + temperature)"] > out["fixed priority rule (pressure)"]}
 
 
+def longest_gap(choices, i):
+    best = run = 0
+    for c in choices:
+        run = 0 if c == i else run + 1
+        best = max(best, run)
+    return best
+
+
+def exp_neglect(seed, ticks=400, warm=200, seeds=10):
+    print("== 8. does the postman look after the slow drives better than a fixed rule? ==")
+    print("  W is mean pressure, which the fixed rule minimises directly, so experiment 7 scores")
+    print("  the rule on its own objective. This scores the slow L3 drives instead, seeds %d..%d,"
+          % (seed, seed + seeds - 1))
+    print("  last %d of %d ticks." % (ticks - warm, ticks))
+    print()
+    slow = [i for i, d in enumerate(DRIVES) if d[1] == "L3"]
+    print("  slow drives: %s" % ", ".join(NAMES[i] for i in slow))
+    print("  controller                          L3 pressure   longest L3 gap   ticks in crisis")
+    out = {}
+    for label, kw in (("postman (values + temperature)", {}),
+                      ("postman, tau frozen at 1", dict(lr_tau=0.0)),
+                      ("fixed priority rule (pressure)", dict(rule="pressure")),
+                      ("bid-maximiser (lambda = 0)", dict(lam=0.0))):
+        press, gaps, crisis = [], [], []
+        for s in range(seed, seed + seeds):
+            be = Being(seed=s, **kw)
+            be.run(ticks)
+            tail = be.hist[warm:]
+            choices = [r["choice"] for r in tail]
+            press.append(mean([r["pressure"][i] for r in tail for i in slow]))
+            gaps.append(max(longest_gap(choices, i) for i in slow))
+            crisis.append(mean([1 if max(r["pressure"]) >= 0.9 else 0 for r in tail]))
+        out[label] = (mean(press), mean(gaps))
+        print("  %-34s %11.3f   %14.1f   %15.2f" % (label, mean(press), mean(gaps), mean(crisis)))
+    print("  'longest L3 gap' is the longest run of ticks in which a slow drive was never chosen;")
+    print("  'in crisis' is the share of ticks with any drive at pressure 0.9 or above")
+    print("  predicted (P9): the postman keeps the slow drives better met than the fixed rule")
+    post, rule = out["postman (values + temperature)"], out["fixed priority rule (pressure)"]
+    return {"postman lower L3 pressure than fixed rule": post[0] < rule[0],
+            "postman shorter L3 neglect than fixed rule": post[1] < rule[1]}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--exp", type=int, default=0, help="1..7, or 0 for all")
+    ap.add_argument("--exp", type=int, default=0, help="1..8, or 0 for all")
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--ticks", type=int, default=200,
                     help="lengthens experiments 2 and 5 only (each uses at least its default)")
     ap.add_argument("--check", action="store_true",
                     help="exit 1 if any verdict differs from EXPECTED (the recorded verdicts)")
     args = ap.parse_args()
-    todo = [args.exp] if args.exp else [1, 2, 3, 4, 5, 6, 7]
+    todo = [args.exp] if args.exp else [1, 2, 3, 4, 5, 6, 7, 8]
     results = {}
     for e in todo:
         if e == 1:
@@ -485,6 +530,8 @@ def main():
             results[e] = exp_temperature(args.seed)
         elif e == 7:
             results[e] = exp_postman(args.seed)
+        elif e == 8:
+            results[e] = exp_neglect(args.seed)
         print()
 
     print("== verdicts ==")
