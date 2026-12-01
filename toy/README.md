@@ -1,58 +1,74 @@
 # toy
 
-One model, one command, one place to change the hypothesis.
+Two implementations of the same being. `sim.py` is the equations in section 6 of
+ARCHITECTURE.md, run with numbers: no language model, standard library only. Its seven
+experiments test the predictions in section 7. `model.py` puts a 135M language model in
+the controller's place.
 
-There are two implementations. `sim.py` is the equations of ARCHITECTURE.md section 6 with
-numbers in them, no language model, standard library only, and it answers the predictions
-in section 7. `model.py` is the same architecture with a language model as the controller.
-Start with `sim.py`: it is a second to run and the result is a fact about the equations
-rather than about a checkpoint.
+Start with `sim.py`. It runs in about two seconds, and what it shows is a fact about the
+equations rather than about one checkpoint.
 
 ## Run the simulation
 
-    /usr/bin/python3 sim.py            # all seven experiments, about 0.7 s
+    /usr/bin/python3 sim.py            # all seven experiments
     /usr/bin/python3 sim.py --exp 4    # one of 1..7
-    /usr/bin/python3 sim.py --ticks 2000 --seed 7
+    /usr/bin/python3 sim.py --seed 7
+    /usr/bin/python3 sim.py --check    # exit 1 if a verdict no longer matches EXPECTED
 
-Experiment 1 is rebound, 2 is self-model error under load, 3 is arbitration latency
-against the top-two margin, 4 is ignition against reportability, 5 is the entropy floor
-from the norm projection, 6 is the settled temperature against the cost of exploring, and
-7 is the postman against a fixed priority rule. The measured results are written into
-ARCHITECTURE.md section 7.
+The experiments, in order: rebound after suppression, self-model error under load,
+arbitration latency against the top-two margin, ignition against reportability, the
+entropy floor set by the norm, the settled temperature against the cost of exploring, and
+the postman against a fixed priority rule over ten seeds.
+
+Experiment 3 is a standalone accumulator. It never runs the being. `--ticks` only
+lengthens experiments 2 and 5.
+
+Each run ends with a verdict for every check. `EXPECTED` at the top of `sim.py` holds the
+verdicts ARCHITECTURE.md records, so change the two together.
 
 ## Run the model
 
-Needs torch; a GPU is strongly preferred:
-
+    pip install -r requirements.txt
     python model.py --ticks 80
 
-That is the baseline: all four mechanisms on. It prints the value entropy H per tick
-and a summary line. H near 1.10 (log 3) means about three values are alive; H = 0
-means one value has taken everything.
+That is the baseline, with all four mechanisms on. It prints the value entropy H every ten
+ticks and a summary line at the end. H near 1.10 (log 3) means about three values are
+alive. H = 0 means one value has taken everything.
 
-## Compare baseline vs variant
+The model is pinned to a Hugging Face revision in `REVISION`. A GPU helps, but the CPU is
+fine: an 80-tick run takes about 75 s.
 
-Same seed, one switch flipped:
+## Compare a variant with the baseline
 
-    python model.py --ticks 80 --no-ips
-    python model.py --ticks 80 --no-modular
-    python model.py --ticks 80 --no-norm
-    python model.py --ticks 80 --no-outcome
+Switch off one mechanism and run the same seeds. A single seed can't rank mechanisms, so
+use `--seeds` and compare means:
 
-Read the answer off the summary line: `H mean`, `H min`, and the fraction of ticks
-with more than one value alive. The mechanism that matters most for keeping the values
-plural is the one whose removal drops that fraction.
+    python model.py --ticks 80 --seeds 5 --no-ips
+    python model.py --ticks 80 --seeds 5 --no-modular
+    python model.py --ticks 80 --seeds 5 --no-norm
+    python model.py --ticks 80 --seeds 5 --no-outcome
+
+`--no-modular` swaps the learned per-drive temperatures for one fixed temperature of 1.
+Arbitration still sees pressure.
+
+IPS works by scaling the loss, and AdamW mostly cancels a loss scale. Run it with
+`--optim sgd` as well (see ABLATION.md).
+
+Read `H mean`, `H min` and the fraction of ticks with H above `ALIVE_H` (0.5) off the
+summary. The mechanism whose removal drops that fraction most is the one keeping the
+values plural.
 
 ## Change the hypothesis
 
-Everything is in `model.py`. The drives and their growth rates are the `DRIVES` list
-at the top. The plurality target is `--target-values`. The four mechanisms are the
-`--no-*` flags wired in `main()`. The value readout is `PROBE`.
+The drives and their growth rates are the `DRIVES` list at the top of `model.py`. The
+four mechanisms are the `--no-*` flags in `main()`. The value readout is the prompt in
+`PROBE`.
 
 ## Files
 
-- `model.py` - the being, with a language model as the controller.
-- `sim.py` - the equations alone, standard library, seven experiments.
-- `EXPERIMENTS.md` - what the eight deleted scripts taught, kept as notes.
-- `ABLATION.md` - which of the four mechanisms in `model.py` is load-bearing.
-- `../RESULTS.md` - the run-by-run record of `model.py`.
+- `model.py`: the being, with a language model as the controller.
+- `sim.py`: the equations alone, seven experiments.
+- `ABLATION.md`: which of the four mechanisms in `model.py` matters.
+- `EXPERIMENTS.md`: notes from the eight scripts that were deleted.
+- `requirements.txt`: pinned torch and transformers for `model.py`.
+- `../RESULTS.md`: the run-by-run record of `model.py`.

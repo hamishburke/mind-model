@@ -1,78 +1,81 @@
 # The being in Nietzsche and Freud
 
-The architecture already has their shape. This file names it, so the vocabulary and
-the code point at the same thing.
+The architecture already has the shape of their psychology. This file names it, so the
+vocabulary and the code refer to the same things.
 
 ## The architecture in their words
 
-- **The drives are the primary explanatory items.** Nietzsche's philosophical
-  psychology starts from drives, not from a self that has drives. Freud's *Triebe*
-  are the same move. Our L0 to L2 are those drives: instincts, urges, desires.
-- **The soul is "a society constructed out of drives and affects"** (Nietzsche,
-  Beyond Good and Evil §12). That is the workspace: many drives, competing, one
-  ordering the others for a moment. No homunculus required, which is why Nietzsche
-  reaches for a *society* rather than a ruler.
-- **The subject is a fiction.** Nietzsche says the "I" is a simplification, a
-  grammatical habit. We built the postman as a *learned model* of the workspace, not
-  an observer standing outside it. That is the same claim in code: the self is
-  something the system produces, and it can be wrong about itself.
-- **Every drive carries an evaluative perspective.** "Each drive is the drive to
-  something good, as seen from a standpoint." That is the value layer. The drives are
-  not neutral forces; each one presents its object as worth pursuing.
-- **Values have a genealogy.** Nietzsche's whole method is to trace a value back to
-  the conditions that produced it. Our value layer is *learned from outcomes*, not
-  given. It has a history, and the history is the point.
+Nietzsche's philosophical psychology starts from drives, not from a self that has drives,
+and Freud's *Triebe* make the same move. Our L0 to L2 are those drives: instincts, urges
+and desires.
+
+In *Beyond Good and Evil* §12 Nietzsche calls the soul "a society constructed out of
+drives and affects". The workspace works like that society. Many drives compete, and for a
+moment one of them orders the rest. Nothing has to sit above them watching, which is why
+Nietzsche reached for a *society* and not a ruler.
+
+He also treats the subject as a fiction: the "I" is a simplification, a habit of grammar.
+We built the postman as a *learned model* of the workspace, not as an observer standing
+outside it. So in the code, as in Nietzsche, the self is something the system produces,
+and it can be wrong about itself.
+
+Each drive also carries a valuation: it sees its object as good from where it stands.
+That is what the value layer holds. The drives aren't neutral forces. Each one presents
+its object as worth pursuing.
+
+Nietzsche's method is genealogy: trace a value back to the conditions that produced it.
+Our value layer is *learned from outcomes*, so it has a history, and the history is what
+makes the values the being's own.
 
 ## What the experiments say in this vocabulary
 
-- **The collapse (Runs 6, 7, 8) is the tyranny of one drive.** When the being learns
-  its values from its own choices, one drive captures the value system and the others
-  starve. Nietzsche's worry about a society of drives is exactly this: not chaos, but
-  a single drive that has enslaved the rest. Freud's name for the same dynamics is the
-  **repetition compulsion**, and behind it the **death drive**: the system's tendency
-  toward a terminal, self-repeating loop. Our entropy = 0 is that terminal loop
-  measured.
-- **The runaway temperature (Runs 7, 8) is unbound drive energy.** Freud's economic
-  problem is that drive energy has to be *bound* (gebunden) or it floods the system.
-  Alpha climbing without limit is drive energy that nothing contains.
-- **The breathing values (Run 9) are closer to Nietzsche's eternal recurrence.** The
-  values are not fixed; they are willed again each time the being acts. Amor fati is
-  the willingness to will one's own values again, which presupposes that one *has*
-  them rather than merely hosting them.
-- **The outcome signal is genealogy in operation.** The being stops valuing what it
-  merely chose, and starts valuing what its choices did to it. Values now have a
-  traceable origin in lived consequence.
+The collapse in Runs 6, 7 and 8 is the tyranny of one drive. When the being learns its
+values from its own choices, one drive captures the value system and the others starve.
+Nietzsche's worry about a society of drives was never chaos. It was a single drive that
+has enslaved the rest. Freud's name for the same dynamics is the **repetition
+compulsion**, and behind it the **death drive**, the system's pull toward a terminal loop
+that only repeats itself. An entropy of 0 is that loop, measured.
+
+The runaway temperature in Runs 7 and 8 is unbound drive energy. Freud's economic problem
+is that drive energy has to be *bound* (gebunden), or it floods the system. Alpha climbing
+without limit is drive energy that nothing contains.
+
+The breathing values of Run 9 come closer to Nietzsche's eternal recurrence. They don't
+stay fixed; the being wills them again each time it acts. Amor fati is the willingness to
+will one's own values again, and that assumes one *has* them rather than merely hosting
+them.
+
+The outcome signal puts genealogy to work. The being stops valuing what it merely chose
+and starts valuing what its choices did to it, so each value can be traced back to
+something it lived through.
 
 ## Installed values versus grown values
 
-This is where the project and the philosophy meet hardest.
+RLHF installs values from outside, through preference data. In Nietzsche's terms that is
+**slave morality**: values handed down rather than legislated, and felt as coming from
+somewhere else. Our being grows its values from its own outcomes, which aims at
+**self-legislation**, the master's move: values one could own because one made them.
 
-- RLHF installs values from outside, by preference data. In Nietzsche's terms that is
-  **slave morality**: values handed down, not legislated, and experienced as coming
-  from elsewhere.
-- Our being grows its values from its own outcomes. That is the aspiration of
-  **self-legislation**, the master's move: values one could own because one made them.
-- The honest caveat we already found: you cannot escape choosing the *signal*. The
-  entropy target, the outcome measure, the cost of exploring, these are a
-  constitution. Nietzsche would say a being always inherits a body and a language
-  before it can legislate anything. So the goal is not "no constitution". It is the
-  smallest constitution, with the content grown from it. That is the same conclusion
-  the runs reached, in different words.
+The runs have already shown the catch. You can't avoid choosing the *signal*. The entropy
+target, the outcome measure and the cost of exploring together make up a constitution.
+Nietzsche would say a being always inherits a body and a language before it can legislate
+anything. So the aim isn't "no constitution". It's the smallest constitution possible,
+with the content grown from it, and the runs arrived at the same place.
 
 ## The open problem, stated philosophically
 
-The being has three failure modes and they are old problems:
+The being can end up three ways, and two of them are failures with long histories:
 
-1. **Tyranny**: one drive captures the value system, the rest starve. (Collapse.)
-2. **Chaos**: the values never settle, no drive can command. (Wandering.)
-3. **Character**: an ordered plurality, stable enough to be recognisable, plastic
-   enough to change. Neither a tyrant nor a crowd.
+1. **Tyranny**: one drive captures the value system and the rest starve. (Collapse.)
+2. **Chaos**: the values never settle and no drive can command. (Wandering.)
+3. **Character**: an ordered plurality, stable enough to recognise and plastic enough to
+   change. A crowd with a rank order, ruled by no tyrant.
 
-Nietzsche's whole project is the third thing: a *rank order* of drives that is one's
-own. Freud's is a system where the drives are bound and mediated rather than free to
-flood or to fixate. Our entropy target is the formal statement of the same goal: not
-zero, not maximum, but held near a level the being sets for itself. The open problem
-of the project and the open problem of the philosophy are the same problem.
+Nietzsche's project is the third: a *rank order* of drives that is one's own. Freud wanted
+drives that are bound and mediated, so they neither flood nor fixate. Our entropy target
+states the same goal formally. It sits between zero and the maximum, near a level the
+being sets for itself. The project's open problem and the philosophy's open problem are
+one and the same.
 
 ## Vocabulary to reuse
 
