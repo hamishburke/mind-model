@@ -4,26 +4,32 @@ sim.py - the formal architecture (ARCHITECTURE.md section 6) as a simulation.
 
 No language model. This is the equations with numbers in them, so the predictions
 in section 7 are measured rather than asserted. Standard library only, so it runs
-under /usr/bin/python3 without the ROCm venv that model.py needs.
+under /usr/bin/python3 without the torch install that model.py needs.
 
     /usr/bin/python3 sim.py              # every experiment
-    /usr/bin/python3 sim.py --exp 3      # one of 1..5
-    /usr/bin/python3 sim.py --ticks 400 --seed 7
+    /usr/bin/python3 sim.py --exp 3      # one of 1..7
+    /usr/bin/python3 sim.py --seed 7
+    /usr/bin/python3 sim.py --check      # exit non-zero if any verdict differs from EXPECTED
+
+`--ticks` only lengthens experiments 2 and 5; the others run at fixed lengths.
 
 Experiments, each testing one prediction in section 7:
-  1  rebound        a suppressed drive's pressure climbs above control and it wins sooner on release
+  1  rebound        a suppressed drive's pressure climbs above control and it wins more on release
   2  load           the self-model's error rises with noise load and with the number of drives
-  3  latency        arbitration slows as the top-two margin shrinks, and the leaky accumulator's
-                    optimal threshold matches the closed form
+  3  latency        a leaky two-way accumulator slows as the margin shrinks (standalone: it does
+                    not run a Being, so it illustrates P3 rather than measuring the architecture)
   4  ignition       the self-model's report about its own attention is accurate only when the
                     workspace ignites
-  5  floor          the value-norm pull sets a computable floor on value entropy; without it the
-                    values collapse below it
+  5  floor          the value-norm projection sets a computable floor on value entropy; without it
+                    the values collapse below it
+  6  temperature    the settled temperature is 1/c for c >= 1
+  7  postman        the postman against a fixed priority rule, averaged over seeds
 """
 
 import argparse
 import math
 import random
+import sys
 
 EPS = 1e-6
 
@@ -49,13 +55,25 @@ DEFAULTS = dict(
     mu=0.02,        # norm-pull strength (used when project=False)
     nu=2.0,         # target norm of the value vector
     project=True,   # hold ||v|| at nu exactly rather than pulling softly
-    c=2.0,          # cost of acting against pressure
+    c=2.0,          # cost of choosing below the best-scoring drive (eq 7)
     lr_v=50.0,      # value learning rate
     lr_tau=0.05,    # temperature learning rate
     lr_m=0.02,      # self-model learning rate
     noise=1.0,      # multiplier on bid noise
     rule="score",   # "score" is the postman; "pressure" is the fixed priority rule
 )
+
+# The verdict each check is recorded with in ARCHITECTURE.md section 7, at seed 11.
+EXPECTED = {
+    1: {"suppressed pressure above control": True, "more wins after release": False},
+    2: {"error rises with drives": True, "error rises with noise": False},
+    3: {"latency monotone in margin": True},
+    4: {"ignited more accurate than unignited": True, "accuracy rises across margin bins": True},
+    5: {"closed form is the minimum": True, "pinned H never below floor": True,
+        "free H falls below floor": True},
+    6: {"tau* = 1/c for c >= 1": True, "tau* != 1/c for c < 1": True},
+    7: {"postman beats fixed rule on W": False},
+}
 
 
 def softmax(z, tau):
@@ -66,7 +84,7 @@ def softmax(z, tau):
 
 
 def entropy(a):
-    return -sum(x * math.log(x + EPS) for x in a if x > 0.0)
+    return -sum(x * math.log(x) for x in a if x > 0.0)
 
 
 def mean(xs):
@@ -85,12 +103,30 @@ def value_entropy_floor(nu, n):
 
     Maximising phi_1 subject to ||v|| = nu gives v_1 = a and v_j = b for j > 1 with
     a = nu*sqrt((n-1)/n) and b = -nu/sqrt(n(n-1)): one coordinate up, the rest equally
-    down, which spreads the distribution as far as the norm allows.
+    down, which concentrates the distribution as far as the norm allows.
     """
     a = nu * math.sqrt((n - 1) / n)
     b = -nu / math.sqrt(n * (n - 1))
     z = [a] + [b] * (n - 1)
     return entropy(softmax(z, 1.0))
+
+
+def min_entropy_on_sphere(nu, n, rng, restarts=20, iters=1500, step=0.05):
+    """Lowest entropy of softmax(v) on ||v|| = nu found by projected gradient descent."""
+    best = None
+    for _ in range(restarts):
+        v = [rng.gauss(0.0, 1.0) for _ in range(n)]
+        for _ in range(iters):
+            nrm = math.sqrt(sum(x * x for x in v))
+            v = [x * nu / nrm for x in v]
+            ph = softmax(v, 1.0)
+            H = entropy(ph)
+            v = [v[j] + step * ph[j] * (math.log(ph[j]) + H) for j in range(n)]
+        nrm = math.sqrt(sum(x * x for x in v))
+        H = entropy(softmax([x * nu / nrm for x in v], 1.0))
+        if best is None or H < best:
+            best = H
+    return best
 
 
 class Being:
@@ -124,6 +160,15 @@ class Being:
             out.append(b)
         return out
 
+    def sample(self, probs):
+        r = self.rng.random()
+        acc = 0.0
+        for i, x in enumerate(probs):
+            acc += x
+            if r < acc:
+                return i
+        return max(range(len(probs)), key=lambda i: probs[i])
+
     def tick(self, suppressed=()):
         p = self.p
         n = self.n
@@ -137,8 +182,8 @@ class Being:
         a = softmax(z, self.tau)                                  # eq 3
         if p["rule"] == "pressure":
             # the fixed priority rule: the loudest demand wins, values ignored
-            order = sorted(range(n), key=lambda i: self.pressure[i], reverse=True)
-            a = [1.0 if i == order[0] else 0.0 for i in range(n)]
+            top = max(range(n), key=lambda i: self.pressure[i])
+            a = [1.0 if i == top else 0.0 for i in range(n)]
         else:
             order = sorted(range(n), key=lambda i: a[i], reverse=True)
             keep = set(order[:int(p["k"])])
@@ -164,8 +209,8 @@ class Being:
                 self.bm[i] -= p["lr_m"] * err[i]
         self.a_prev = list(a)
 
-        # eq 1 relief: the chosen drive is satisfied unless it is suppressed
-        choice = order[0]
+        # eq 9: the choice is drawn from the broadcast policy a*, so tau sets how sharply
+        choice = self.sample(a)
         if self.drives[choice][0] not in suppressed:
             self.pressure[choice] = max(0.0, self.pressure[choice] - self.drives[choice][3])
 
@@ -241,30 +286,41 @@ def exp_rebound(seed, ticks=200, hold=100):
     print("  mean score z(honesty) in the 50 ticks after release: control %.3f, suppressed %.3f"
           % (mean([r["z"][hi] for r in a.hist[hold:hold + 50]]),
              mean([r["z"][hi] for r in b.hist[hold:hold + 50]])))
-    print("  predicted: suppressed pressure above control, and more wins immediately after release")
-    return pb[0] > pa[0] and wb >= wa
+    print("  predicted: suppressed pressure above control, and more wins after release")
+    return {"suppressed pressure above control": mean(pb) > mean(pa),
+            "more wins after release": wb > wa}
 
 
 # --- experiment 2: self-model error under load --------------------------------
 def exp_load(seed, ticks=400, warm=200):
     print("== 2. self-model error under load (mean total-variation error, last %d ticks) ==" % (ticks - warm))
     print("  drives  bid-noise  mean error")
-    for n in (2, 3, 6):
-        for noise in (0.05, 0.5, 1.0, 2.0):
+    drive_counts, noises = (2, 3, 6), (0.05, 0.5, 1.0, 2.0)
+    err = {}
+    for n in drive_counts:
+        for noise in noises:
             be = Being(drives=DRIVES[:n], seed=seed, noise=noise)
             be.run(ticks)
             errs = [r["sm_err"] for r in be.hist[warm:] if r["sm_err"] is not None]
-            print("  %6d  %9.2f  %10.3f" % (n, noise, mean(errs)))
+            err[n, noise] = mean(errs)
+            print("  %6d  %9.2f  %10.3f" % (n, noise, err[n, noise]))
     print("  predicted: error rises with both, and never reaches 0 while bids carry noise")
+    def rising(xs):
+        return all(a < b for a, b in zip(xs, xs[1:]))
+
+    return {"error rises with drives": all(rising([err[n, s] for n in drive_counts]) for s in noises),
+            "error rises with noise": all(rising([err[n, s] for s in noises]) for n in drive_counts)}
 
 
 # --- experiment 3: arbitration latency vs margin ------------------------------
 def exp_latency(seed, trials=4000, leak=0.02, threshold=0.4, cap=2000, sigma=0.05):
     """Leaky evidence accumulator: two alternatives, drift +-gap/2, noise sigma, leak.
 
-    Decision time is samples to cross `threshold` in the accumulated difference.
+    Decision time is samples to cross `threshold` in the accumulated difference. This
+    does not run a Being: tick() decides within one step, so P3 is illustrated here
+    with the standard accumulator rather than measured in the architecture.
     """
-    print("== 3. arbitration latency: samples to decide vs top-two margin ==")
+    print("== 3. arbitration latency: samples to decide vs top-two margin (standalone accumulator) ==")
     rng = random.Random(seed)
     print("     margin   median samples   mean samples   capped")
     out = []
@@ -273,7 +329,6 @@ def exp_latency(seed, trials=4000, leak=0.02, threshold=0.4, cap=2000, sigma=0.0
         capped = 0
         for _ in range(trials):
             acc = [0.0, 0.0]
-            k = 0
             for k in range(1, cap + 1):
                 for i in (0, 1):
                     acc[i] *= (1 - leak)
@@ -281,17 +336,17 @@ def exp_latency(seed, trials=4000, leak=0.02, threshold=0.4, cap=2000, sigma=0.0
                 acc[1] += -gap / 2 + rng.gauss(0.0, sigma)
                 if abs(acc[0] - acc[1]) >= threshold:
                     break
-            if k >= cap:
+            else:
                 capped += 1
             times.append(k)
         times.sort()
         med = times[len(times) // 2]
         print("  %8.2f  %14d  %13.1f  %6d" % (gap, med, mean(times), capped))
-        out.append((gap, med))
+        out.append((gap, mean(times)))
     print("  predicted: latency falls monotonically as the margin grows, and is longest at 0")
     mono = all(out[i][1] >= out[i + 1][1] for i in range(len(out) - 1))
-    print("  monotone decreasing: %s" % mono)
-    return mono
+    print("  mean latency monotone decreasing: %s" % mono)
+    return {"latency monotone in margin": mono}
 
 
 # --- experiment 4: ignition and reportability ---------------------------------
@@ -300,52 +355,57 @@ def exp_ignition(seed, ticks=3000, bins=(0.0, 0.1, 0.2, 0.3, 0.4, 0.6, 1.0, 10.0
     print("== 4. report accuracy vs the ignition margin (%d drives, capacity %d) ==" % (len(drives), k))
     be = Being(drives=drives, seed=seed, k=k)
     be.run(ticks)
-    rows = [(r["margin"], 1 if r["report"] == r["choice"] else 0)
+    rows = [(r["margin"], r["ignited"], 1 if r["report"] == r["choice"] else 0)
             for r in be.hist if r["report"] is not None]
     print("     margin bin        ticks   report accuracy")
+    accs = []
     for lo, hi in zip(bins[:-1], bins[1:]):
-        sel = [c for g, c in rows if lo <= g < hi]
+        sel = [c for g, _, c in rows if lo <= g < hi]
         if sel:
-            print("  [%4.2f, %5.2f)  %11d   %14.2f" % (lo, hi, len(sel), mean(sel)))
-    ign = [c for g, c in rows if g >= DEFAULTS["delta"]]
-    nign = [c for g, c in rows if g < DEFAULTS["delta"]]
-    print("  ignited ticks (margin >= %.2f): %d, accuracy %.2f" % (DEFAULTS["delta"], len(ign), mean(ign)))
-    print("  unignited ticks:                %d, accuracy %.2f" % (len(nign), mean(nign)))
-    print("  overall accuracy %.2f, chance %.2f" % (mean([c for _, c in rows]), 1.0 / len(drives)))
+            accs.append(mean(sel))
+            print("  [%4.2f, %5.2f)  %11d   %14.2f" % (lo, hi, len(sel), accs[-1]))
+    ign = [c for _, i, c in rows if i]
+    nign = [c for _, i, c in rows if not i]
+    print("  ignited ticks (eq 4: top score >= %.2f and margin >= %.2f): %d, accuracy %.2f"
+          % (DEFAULTS["theta_i"], DEFAULTS["delta"], len(ign), mean(ign)))
+    print("  unignited ticks:  %d, accuracy %.2f" % (len(nign), mean(nign)))
+    print("  overall accuracy %.2f, chance %.2f" % (mean([c for _, _, c in rows]), 1.0 / len(drives)))
     print("  predicted: accuracy rises with the margin; the self-model is wrong precisely where")
     print("             the workspace did not ignite")
+    return {"ignited more accurate than unignited": mean(ign) > mean(nign),
+            "accuracy rises across margin bins": accs[-1] > accs[0]}
 
 
-# --- experiment 5: the entropy floor from the norm pull -----------------------
-def exp_floor(seed, ticks=300, samples=20000):
-    print("== 5. the norm pull sets a floor on value entropy ==")
-    rng = random.Random(seed)
-    # the floor is claimed to be attained at a vertex of the sphere of radius nu
-    worst, worst_v = None, None
-    for _ in range(samples):
-        v = [rng.gauss(0.0, 1.0) for _ in range(len(DRIVES))]
-        nn = math.sqrt(sum(x * x for x in v)) or 1.0
-        v = [x * DEFAULTS["nu"] / nn for x in v]
-        H = entropy(softmax(v, 1.0))
-        if worst is None or H < worst:
-            worst, worst_v = H, v
-    vertex = value_entropy_floor(DEFAULTS["nu"], len(DRIVES))
-    print("  floor at nu=%.1f: vertex %.4f, best of %d random directions %.4f"
-          % (DEFAULTS["nu"], vertex, samples, worst))
-    print("  vertex is the minimum: %s" % (vertex <= worst + 1e-9))
+# --- experiment 5: the entropy floor from the norm projection -----------------
+def exp_floor(seed, ticks=300):
+    print("== 5. the norm projection sets a floor on value entropy ==")
+    n, nu0 = len(DRIVES), DEFAULTS["nu"]
+    closed = value_entropy_floor(nu0, n)
+    found = min_entropy_on_sphere(nu0, n, random.Random(seed))
+    print("  floor at nu=%.1f: closed form %.4f, projected descent from 20 random starts %.4f"
+          % (nu0, closed, found))
+    is_min = closed <= found + 1e-6
+    print("  closed form is the minimum: %s" % is_min)
     print()
-    print("     nu   floor(nu)   H min, ||v|| pinned   H min, ||v|| free")
+    print("     nu   floor(nu)   H min, ||v|| pinned")
+    pinned_ok = True
+    for nu in (0.5, 1.0, 2.0, 4.0):
+        be = Being(seed=seed, nu=nu)
+        be.run(ticks)
+        Hmin = min(r["H"] for r in be.hist)
+        floor = value_entropy_floor(nu, be.n)
+        pinned_ok = pinned_ok and Hmin >= floor - 1e-9
+        print("  %5.1f   %9.4f   %16.4f" % (nu, floor, Hmin))
     free = Being(seed=seed, project=False)
     free.run(ticks)
     Hfree = min(r["H"] for r in free.hist)
     nrm_free = math.sqrt(sum(x * x for x in free.v))
-    for nu in (0.5, 1.0, 2.0, 4.0):
-        be = Being(seed=seed, nu=nu)
-        be.run(ticks)
-        Hs = [r["H"] for r in be.hist]
-        print("  %5.1f   %9.4f   %16.4f   %16.4f" % (nu, value_entropy_floor(nu, be.n), min(Hs), Hfree))
-    print("  (||v|| after the free run: %.2f)" % nrm_free)
+    print("  ||v|| free (soft pull, mu=%.2f): H min %.4f, ||v|| at the end %.2f"
+          % (DEFAULTS["mu"], Hfree, nrm_free))
     print("  predicted: with ||v|| pinned, H never falls below floor(nu); with ||v|| free it does")
+    return {"closed form is the minimum": is_min,
+            "pinned H never below floor": pinned_ok,
+            "free H falls below floor": Hfree < closed}
 
 
 def exp_temperature(seed, ticks=400, warm=100):
@@ -354,61 +414,90 @@ def exp_temperature(seed, ticks=400, warm=100):
     print("  dJ/dtau = Var(z)/tau^2 * (1/tau - c), so the fixed point is tau* = 1/c.")
     print()
     print("     c   predicted 1/c   settled tau   ratio")
+    ratios = {}
     for c in (0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0):
         be = Being(seed=seed, c=c)
         be.run(ticks)
         tail = [r["tau"] for r in be.hist[-warm:]]
         got = mean(tail)
-        print("  %4.1f   %11.3f   %11.3f   %5.2f" % (c, 1.0 / c, got, got * c))
-    print("  predicted: the ratio is 1 for c >= 1 and drifts above it for smaller c, where")
+        ratios[c] = got * c
+        print("  %4.1f   %11.3f   %11.3f   %5.2f" % (c, 1.0 / c, got, ratios[c]))
+    print("  predicted: the ratio is 1 for c >= 1 and drifts away from it for smaller c, where")
     print("             tau is large and the expansion stops holding")
+    return {"tau* = 1/c for c >= 1": all(abs(r - 1) < 0.1 for c, r in ratios.items() if c >= 1),
+            "tau* != 1/c for c < 1": all(abs(r - 1) >= 0.1 for c, r in ratios.items() if c < 1)}
 
 
-def exp_postman(seed, ticks=400, warm=200):
+def exp_postman(seed, ticks=400, warm=200, seeds=10):
     print("== 7. does postman-mediated arbitration beat a fixed priority rule? ==")
-    print("  The draft 0.1 question for the toy. Three controllers, same drives, same seed:")
-    print("  the postman (learned values, learned temperature), the reflex (loudest demand")
-    print("  wins, values ignored), and a bid-maximiser (lambda = 0).")
+    print("  The draft 0.1 question for the toy. Same drives, seeds %d..%d, mean over the last %d"
+          % (seed, seed + seeds - 1, ticks - warm))
+    print("  of %d ticks; sd is across seeds." % ticks)
     print()
-    print("  controller                          mean W   W sd   mean H   wins spread")
+    print("  controller                          mean W   W sd   mean H   choice share")
+    out = {}
     for label, kw in (("postman (values + temperature)", {}),
+                      ("postman, tau frozen at 1", dict(lr_tau=0.0)),
                       ("fixed priority rule (pressure)", dict(rule="pressure")),
                       ("bid-maximiser (lambda = 0)", dict(lam=0.0))):
-        be = Being(seed=seed, **kw)
-        be.run(ticks)
-        tail = be.hist[warm:]
-        W = [r["W"] for r in tail]
-        spread = [sum(1 for r in tail if r["choice"] == i) for i in range(be.n)]
-        print("  %-34s %7.3f %6.3f %8.3f   %s" % (label, mean(W), _sd(W), mean([r["H"] for r in tail]),
-                                                  ",".join(str(x) for x in spread)))
+        Ws, Hs, share = [], [], [0] * len(DRIVES)
+        for s in range(seed, seed + seeds):
+            be = Being(seed=s, **kw)
+            be.run(ticks)
+            tail = be.hist[warm:]
+            Ws.append(mean([r["W"] for r in tail]))
+            Hs.append(mean([r["H"] for r in tail]))
+            for r in tail:
+                share[r["choice"]] += 1
+        total = sum(share)
+        out[label] = mean(Ws)
+        print("  %-34s %7.3f %6.3f %8.3f   %s" % (label, mean(Ws), _sd(Ws), mean(Hs),
+                                                  ",".join("%.2f" % (x / total) for x in share)))
     print("  predicted (draft 0.1): the postman beats the fixed priority rule on wellbeing,")
-    print("             and holds the values plural while the other two cannot. Measured: it is")
-    print("             worse on wellbeing, and the plurality comes from the norm, not the postman.")
+    print("             and holds the values plural while the other two cannot")
+    return {"postman beats fixed rule on W":
+            out["postman (values + temperature)"] > out["fixed priority rule (pressure)"]}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", type=int, default=0, help="1..7, or 0 for all")
     ap.add_argument("--seed", type=int, default=11)
-    ap.add_argument("--ticks", type=int, default=200)
+    ap.add_argument("--ticks", type=int, default=200,
+                    help="lengthens experiments 2 and 5 only (each uses at least its default)")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 1 if any verdict differs from EXPECTED (the recorded verdicts)")
     args = ap.parse_args()
     todo = [args.exp] if args.exp else [1, 2, 3, 4, 5, 6, 7]
+    results = {}
     for e in todo:
         if e == 1:
-            exp_rebound(args.seed)
+            results[e] = exp_rebound(args.seed)
         elif e == 2:
-            exp_load(args.seed, ticks=max(args.ticks, 400))
+            results[e] = exp_load(args.seed, ticks=max(args.ticks, 400))
         elif e == 3:
-            exp_latency(args.seed)
+            results[e] = exp_latency(args.seed)
         elif e == 4:
-            exp_ignition(args.seed)
+            results[e] = exp_ignition(args.seed)
         elif e == 5:
-            exp_floor(args.seed, ticks=max(args.ticks, 300))
+            results[e] = exp_floor(args.seed, ticks=max(args.ticks, 300))
         elif e == 6:
-            exp_temperature(args.seed)
+            results[e] = exp_temperature(args.seed)
         elif e == 7:
-            exp_postman(args.seed)
+            results[e] = exp_postman(args.seed)
         print()
+
+    print("== verdicts ==")
+    mismatches = 0
+    for e, checks in results.items():
+        for name, got in checks.items():
+            want = EXPECTED[e][name]
+            flag = "" if got == want else "   <-- differs from EXPECTED (%s)" % want
+            mismatches += got != want
+            print("  %d  %-40s %s%s" % (e, name, got, flag))
+    if args.check and mismatches:
+        print("%d verdict(s) differ from EXPECTED" % mismatches)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
