@@ -1,7 +1,7 @@
 # toy
 
 Two implementations of the same being. `sim.py` is the equations in section 6 of
-ARCHITECTURE.md, run with numbers: no language model, standard library only. Its seven
+ARCHITECTURE.md, run with numbers: no language model, standard library only. Its eight
 experiments test the predictions in section 7. `model.py` puts a 135M language model in
 the controller's place.
 
@@ -10,15 +10,16 @@ equations rather than about one checkpoint.
 
 ## Run the simulation
 
-    /usr/bin/python3 sim.py            # all seven experiments
-    /usr/bin/python3 sim.py --exp 4    # one of 1..7
+    /usr/bin/python3 sim.py            # all eight experiments
+    /usr/bin/python3 sim.py --exp 4    # one of 1..8
     /usr/bin/python3 sim.py --seed 7
     /usr/bin/python3 sim.py --check    # exit 1 if a verdict no longer matches EXPECTED
 
 The experiments, in order: rebound after suppression, self-model error under load,
 arbitration latency against the top-two margin, ignition against reportability, the
 entropy floor set by the norm, the settled temperature against the cost of exploring, and
-the postman against a fixed priority rule over ten seeds.
+the postman against a fixed priority rule over ten seeds, and the same
+controllers scored on how well they look after the slow drives.
 
 Experiment 3 is a standalone accumulator. It never runs the being. `--ticks` only
 lengthens experiments 2 and 5.
@@ -67,7 +68,7 @@ four mechanisms are the `--no-*` flags in `main()`. The value readout is the pro
 ## Files
 
 - `model.py`: the being, with a language model as the controller.
-- `sim.py`: the equations alone, seven experiments.
+- `sim.py`: the equations alone, eight experiments.
 - `ABLATION.md`: which of the four mechanisms in `model.py` matters.
 - `EXPERIMENTS.md`: notes from the eight scripts that were deleted.
 - `requirements.txt`: pinned torch and transformers for `model.py`.

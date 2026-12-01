@@ -19,6 +19,9 @@ stops matching the code.
 Draft 0.4, 1 December 2026. Prose rewritten for plainness; no equation, number or verdict
 changed.
 
+Draft 0.5, 1 December 2026. Added P9: the controllers scored on the slow drives rather than
+on W, since W is what the fixed priority rule minimises. Measured by `sim.py --exp 8`.
+
 ## 0. Scope
 
 This document proposes a functional architecture for consciousness: what the system
@@ -79,9 +82,11 @@ has a note on each, with what to implement from it.
   term (equation 1).
 - Freud's structural model (Freud 1923): the crude ancestor of layered drives with a
   mediating controller. Named for lineage; the theory isn't adopted.
-- Nietzsche's drive psychology (Nietzsche 1886, Beyond Good and Evil §12): the soul as
-  "a society constructed out of drives and affects". Taken: drives as the primary
-  explanatory items, and the self as a simplification that owns nothing. PHILOSOPHY.md
+- Nietzsche's drive psychology (Nietzsche 1886, Beyond Good and Evil §§6, 12, 19): the
+  soul as "a society constructed out of drives and affects" (Norman's translation), in
+  which every drive "wants to be master" (Kaufmann). Taken: drives as the primary
+  explanatory items, and the self as something the system produces rather than an
+  observer of it. PHILOSOPHY.md
   covers the vocabulary the model and the philosophy share.
 
 ### 2.2 The computational sources, with authors
@@ -153,12 +158,13 @@ The postman has three jobs.
 2. Sequencing. It orders actions over time, holding a deferred drive while a
    higher-priority one acts.
 3. Self-modelling. It keeps a running model of its own attention. That is what lets the
-   system say what it is attending to, and be wrong about it in the ways people are wrong
-   about themselves.
+   system say what it is attending to, and be wrong about it. Whether its errors resemble
+   people's is prediction P2, which holds only in part.
 
-The regress stops because the postman is a *product* of the workspace. It is trained on
-the workspace's own history, so it sits inside the system it arbitrates instead of
-watching from outside. There is no ghost, just a learned model of the thing it belongs to.
+The postman is a *product* of the workspace. It is trained on the workspace's own
+history, so it sits inside the system it arbitrates instead of watching from outside.
+That removes the little observer, but not the regress: equation 8 moves the question to
+why a system that models its own attention should count as aware (section 10).
 
 ## 6. Formal sketch
 
@@ -289,8 +295,9 @@ links to the active-inference reading in section 2.
 
 The bracket is the policy gradient of log phi for the chosen drive. The update raises the
 chosen drive's value weight when the outcome beat the baseline and lowers it when it
-didn't. So values have a genealogy: each one traces back to lived consequence, and none is
-installed.
+didn't. So each value has a history that traces back to lived consequence. What is
+installed is the starting point (equal weights) and the yardstick W the outcome is measured
+against.
 
 The s(t) factor is the correction from Sinha, Elango and Liu (2026). They show that the
 expected-return objective multiplies each outcome by how often it occurs. Outcomes that
@@ -365,7 +372,7 @@ Schema Theory claim (Graziano and Kastner 2011; Graziano and Webb 2014) in code.
 is the total-variation distance between what the being says it attends to and what it
 does attend to. A person misreporting their own attention would show up as this quantity.
 
-This is the one place the homunculus regress is cut. M is a function of the workspace, the
+This is the one place the homunculus is removed. M is a function of the workspace, the
 workspace is a function of the drives, and the drives are the system. Nothing stands
 outside and watches. The regress moves rather than disappears: the question becomes why a
 system that models its own attention should count as aware rather than as merely
@@ -389,7 +396,7 @@ shows what that costs.
 
 ## 7. Testable predictions
 
-Draft 0.1 listed four candidates, quoted below. They are written out here as P1 to P8,
+Draft 0.1 listed four candidates, quoted below. They are written out here as P1 to P9,
 each with the measurement that would settle it and the result where `toy/sim.py` has been
 run. Verdicts take three values: PROVEN, PARTIAL and UNPROVEN. A run in the toy isn't
 evidence about minds, and section 7.2 says what it is evidence about.
@@ -534,13 +541,31 @@ postman's objective is circular: it is trained to attend to what it values, its 
 are learned from what it attends to, and nothing in the objective refers to the being's
 actual standing.
 
+**P9. The postman looks after the slow drives.** P8 scores the controllers on W, which is
+mean pressure, and the fixed priority rule minimises pressure by construction. So P8 tests
+the rule on its own objective. P9 asks whether the postman buys something the rule can't:
+that it keeps the slow L3 drives, health and honesty, better met than the fixed rule.
+Stated before it was run.
+Measurement: the same four controllers over seeds 11 to 20, last 200 of 400 ticks. Mean
+pressure on the L3 drives; the longest run of ticks in which an L3 drive was never chosen;
+and the share of ticks with any drive at pressure 0.9 or above. `sim.py --exp 8`.
+Result: mean L3 pressure is 0.642 for the postman, 0.589 with tau frozen at 1, 0.326 for
+the fixed priority rule and 0.380 for the bid-maximiser. The longest L3 gap is 53.2, 48.4,
+23.0 and 33.9 ticks. The share of ticks in crisis is 0.16, 0.12, 0.00 and 0.00. The
+postman neglects the slow drives about twice as long as the fixed rule and is the only
+controller that lets a drive reach crisis.
+Verdict: UNPROVEN, refuted on both measures. The fixed rule is fair to the slow drives
+because an ignored drive's pressure keeps rising until it is the loudest. The postman's
+values favour the fast drives it chose early, so its endorsement holds the slow ones down.
+This removes the reading that P8 failed only because W favours the rule.
+
 ### 7.2 What a result in the toy buys
 
 `sim.py` is the equations of section 6 with numbers in them, so a result in it is a
-consistency check on the architecture and no more. What it can do is falsify. P1 to P6
-and P8 each state a behaviour the equations are claimed to produce. If one fails, the
-equations don't imply the behaviour attributed to them. P8 failing is the clearest case,
-and it cost the architecture one of its claims. Catching that before building the larger
+consistency check on the architecture and no more. What it can do is falsify. P1 to P6,
+P8 and P9 each state a behaviour the equations are claimed to produce. If one fails, the
+equations don't imply the behaviour attributed to them. P8 and P9 failing are the clearest case,
+and they cost the architecture one of its claims. Catching that before building the larger
 model is the reason the toy exists.
 
 It can't support a claim about minds. P2 and P4 come with human analogues, and an analogy
@@ -570,8 +595,8 @@ is a fact about the equations.
 
 Run it:
 
-    /usr/bin/python3 sim.py            # all seven experiments, about 2 s
-    /usr/bin/python3 sim.py --exp 4    # one of 1..7
+    /usr/bin/python3 sim.py            # all eight experiments, about 3 s
+    /usr/bin/python3 sim.py --exp 4    # one of 1..8
     /usr/bin/python3 sim.py --seed 7
     /usr/bin/python3 sim.py --check    # fails if a verdict in section 7 no longer holds
 

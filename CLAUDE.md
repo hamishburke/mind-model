@@ -10,8 +10,8 @@ A research toy, not an application. It models a mind as drives competing for a l
 
 There's no build or lint config. `sim.py --check` is the test: it exits 1 if any experiment's verdict differs from `EXPECTED` at the top of `sim.py`.
 
-    /usr/bin/python3 toy/sim.py              # all seven experiments, stdlib only, about 2 s
-    /usr/bin/python3 toy/sim.py --exp 4      # one experiment, 1..7
+    /usr/bin/python3 toy/sim.py              # all eight experiments, stdlib only, about 3 s
+    /usr/bin/python3 toy/sim.py --exp 4      # one experiment, 1..8
     /usr/bin/python3 toy/sim.py --check      # the regression gate
 
     pip install -r toy/requirements.txt      # pinned torch and transformers

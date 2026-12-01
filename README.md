@@ -16,6 +16,12 @@ middle directing the traffic.
 - **The postman's values** aren't installed. After each choice it notices whether things
   got better or worse, and cares a little more or less about what it just picked.
 
+"Better" has a fixed, narrow meaning. Each want has a pressure from 0 (satisfied) to 1
+(urgent), and the being's wellbeing is 1 minus the average pressure. A choice counts as
+better if wellbeing afterwards is above its recent average. So every want counts equally,
+and the yardstick is relative and hand-written: the values are learned, but what they're
+learned against isn't.
+
 ## The question
 
 If a mind learns what matters from its own experience, does it end up caring about several
@@ -27,9 +33,10 @@ things, or does one want take over?
 | Chaos | Nothing settles. The values drift and never steer anything. |
 | Character | A few things matter, held in a recognisable order that can still shift. |
 
-Nietzsche described the self as "a society constructed out of drives and affects" and asked
-how such a society avoids being ruled by one tyrant. Freud wrote about compulsion, the pull
-to repeat one thing until it's all that's left. `PHILOSOPHY.md` follows both through.
+Nietzsche proposed treating the soul as "a society constructed out of drives and affects",
+and observed that "every drive wants to be master" of the others. Freud wrote about a
+compulsion to repeat that overrides the pursuit of pleasure. `PHILOSOPHY.md` maps both onto
+the model, and says where the mapping breaks.
 
 ## How it's tested
 
@@ -50,14 +57,21 @@ means one want has taken everything.
   fixed, caring more about one thing means caring less about the others. Without the cap
   the values collapse onto one want on all five runs. Every other mechanism mattered far
   less ([toy/ABLATION.md](toy/ABLATION.md)).
-- **The postman doesn't beat a simple rule.** Always attending to the loudest need leaves
-  the being better off than following its learned values: wellbeing 0.69 against 0.52 over
-  ten simulation runs. The postman learns its values from what it attends to and attends to
-  what it values, so it can talk itself into a corner. The character comes from the cap.
+- **The postman doesn't beat a simple rule.** A rule that always attends to the loudest
+  need scores better on wellbeing: 0.69 against 0.52 over ten simulation runs. That on its
+  own is a rigged contest, since the rule directly minimises the pressure wellbeing is
+  made of. So the postman was also scored on something it should be good at: looking
+  after the slow wants, health and honesty. It does worse there too. It leaves them unmet
+  for 53 ticks at a stretch against the rule's 23, and it's the only controller that lets
+  a want reach crisis. Its values favour the wants it chose early, and hold the slow ones
+  down. The plurality comes from the cap, not the postman.
 
 ## Limits
 
 - These come from a 135-million-parameter model and a simulation, over five or ten runs.
+- The measure tracks how spread out the values are, not whether they're ordered. It can
+  tell tyranny from the other outcomes, but not character from a crowd that values
+  everything equally.
 - Nothing here claims the being feels anything. It's an account of what a mind does: how
   wants compete, how values form, and how a mind models itself and gets itself wrong.
 - Corrections are kept in the record, not edited away. See `PROGRESS.md` and section 7 of
@@ -67,7 +81,7 @@ means one want has taken everything.
 
 | Path | What's there |
 |---|---|
-| `ARCHITECTURE.md` | The design as a paper, with equations and eight tested predictions. |
+| `ARCHITECTURE.md` | The design as a paper, with equations and nine tested predictions. |
 | `PHILOSOPHY.md` | The project in Nietzsche's and Freud's terms. |
 | `sources/` | One note per paper the model draws on, each checked against the original. |
 | `toy/` | The simulation, the language-model being, and the ablation. |

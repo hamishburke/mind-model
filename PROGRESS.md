@@ -199,3 +199,28 @@
   variants stay plural on every tick. IPS raises the lowest entropy from 0.56 to 0.64 and
   does nothing else visible. SGD moved the weights a third as far as AdamW, so the test is
   weaker than the AdamW one.
+
+## 2026-12-01 14:10 (P9: the slow drives)
+- P8 scores the controllers on W, which the fixed priority rule minimises by
+  construction. Added P9, stated before running: the postman keeps the slow L3 drives
+  better met than the fixed rule. `sim.py --exp 8`, seeds 11 to 20.
+- Refuted on both measures. Mean L3 pressure 0.642 for the postman against 0.326 for the
+  fixed rule; longest L3 gap 53.2 ticks against 23.0; the postman is the only controller
+  with ticks in crisis (0.16). The fixed rule is fair to slow drives because an ignored
+  drive's pressure keeps rising until it is the loudest.
+- README now defines "better" (wellbeing is 1 minus mean pressure, judged against a
+  running average) and reports P9 beside P8.
+
+## 2026-12-01 15:00 (philosophy checked against the texts)
+- Checked every Nietzsche, Freud and Kant claim against named translations. Rewrote
+  PHILOSOPHY.md. Removed: slave/master morality as installed/grown values (it is about
+  ressentiment), "self-legislation" (by Kant's test, values grown from outcomes are
+  heteronomous), eternal recurrence and amor fati for Run 9, genealogy as making values
+  one's own, collapse as the death drive. Corrected: Nietzsche worried about anarchy as
+  well as tyranny, and his society of drives has a governing class (BGE §19). The §12
+  quote is Norman's translation. Every correction is listed at the end of the file.
+- Found a gap in the reasoning, not just the reading: entropy measures spread, not rank
+  order, so the metric can't tell character from a crowd that values everything equally.
+  Stated in PHILOSOPHY.md and the README; a rank-order measure is the next step.
+- ARCHITECTURE.md section 5 said the regress "stops" while sections 6 and 10 say it moves.
+  Now consistent.

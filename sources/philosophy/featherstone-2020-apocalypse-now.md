@@ -13,7 +13,7 @@ Asks what psychoanalysis is worth now, moving from Freud's normalisation project
 
 ## What the project takes
 
-Words for the collapse finding (repetition compulsion, death drive) as a dynamical phenomenon.
+The idea of drive as a feedback loop, which PHILOSOPHY.md uses for the compulsion to repeat. It is Featherstone's reading, not Freud's, and it doesn't license calling collapse the death drive.
 
 ## Where it shows up
 

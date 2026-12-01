@@ -69,9 +69,14 @@ and read on 1 Dec 2026; the rest are standard references that haven't been re-ch
 
 ## Philosophy
 
-- Nietzsche, F. (1886). *Beyond Good and Evil*, §12. The soul as "a society constructed
-  out of drives and affects".
-- Freud, S. (1915). Instincts and their vicissitudes. Drive as "a demand upon the mind for
-  work".
+- Nietzsche, F. (1886). *Beyond Good and Evil*, §§6, 12, 19, 211. Checked. §12: "the soul
+  as a society constructed out of drives and affects" (Norman, Cambridge 2002; Kaufmann has
+  "social structure of the drives and affects"). §6: "every drive wants to be master"
+  (Kaufmann).
+- Freud, S. (1915). Instincts and their vicissitudes. Checked. Drive as "a measure of the
+  demand made upon the mind for work in consequence of its connection with the body"
+  (Standard Edition XIV). Strachey translates *Trieb* as "instinct".
+- Freud, S. (1920). *Beyond the Pleasure Principle*. Checked. The compulsion to repeat,
+  binding, and the death instincts as an urge "to restore an earlier state of things".
 - Freud, S. (1923). *The Ego and the Id*. The crude ancestor of layered drives with a
   mediating controller, named for lineage only.
