@@ -193,3 +193,9 @@
 - Next: finish the SGD check on IPS; give the drives the broadcast so the workspace
   measures in `sources/workspace/` have something to test; the earlier list above still
   stands.
+
+## 2026-12-01 13:40 (IPS under SGD)
+- Finished the IPS check under SGD (lr 4e-5, seeds 11 to 15, toy/ABLATION.md). Both
+  variants stay plural on every tick. IPS raises the lowest entropy from 0.56 to 0.64 and
+  does nothing else visible. SGD moved the weights a third as far as AdamW, so the test is
+  weaker than the AdamW one.

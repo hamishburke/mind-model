@@ -40,13 +40,23 @@ at this size. The rest is a small effect, measured on five draws.
 
 ## IPS under SGD
 
-Not yet run to completion. A learning rate of 4e-5 moves the weights about as far as AdamW
-does (1e-3 diverges to NaN, 1e-4 moves them more than twice as far). The comparison to run:
+IPS scales the loss, which AdamW mostly cancels, so the same comparison was run under
+plain SGD, where a loss scale is a step size. Learning rate 4e-5, picked on 12-tick runs
+(1e-3 diverged to NaN and 1e-4 moved the weights too far); seeds 11 to 15.
 
-    python model.py --ticks 80 --seeds 5 --optim sgd --lr 4e-5
-    python model.py --ticks 80 --seeds 5 --optim sgd --lr 4e-5 --no-ips
+| run | H mean | H min | plural | moved |
+|---|---|---|---|---|
+| SGD, full | 0.946 (0.059) | 0.641 (0.028) | 1.00 (0.00) | 5.5 (0.2) |
+| SGD, `--no-ips` | 1.004 (0.087) | 0.560 (0.036) | 1.00 (0.00) | 5.5 (0.2) |
 
-Until it is, the IPS row above says only that IPS makes no difference under AdamW.
+IPS doesn't decide plurality under SGD either: both stay plural on every tick of every
+seed. It raises the lowest entropy a little, from 0.56 to 0.64, about two standard
+deviations, while the mean entropy is slightly lower with it than without. That fits IPS
+as insurance against the worst ticks, not as the mechanism.
+
+The test is weaker than it looks. Over 80 ticks SGD moved the weights 5.5, a third of
+AdamW's 17.2, because the 12-tick calibration didn't carry over. A larger learning rate
+might show more.
 
 ## The first ablation
 

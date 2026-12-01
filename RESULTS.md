@@ -154,6 +154,22 @@ So modules plus normalisation give values that are ordered, plural and steady, w
 neither the single ruling value of Run 6 nor the wandering of Run 10. This is the
 closest the being has come to character.
 
+## Run 12: five-seed ablation (80 ticks, seeds 11 to 15, CPU)
+`toy/model.py --seeds 5`, each mechanism switched off in turn, after the review fixes
+(`--no-modular` keeps the pressure term, weight decay 0, entropy read after each update).
+Full tables in `toy/ABLATION.md`.
+
+Result: the norm is what keeps the values plural. Without it the being is plural on 0.25
+of ticks (sd 0.16) against 1.00, and H reaches 0 on every seed. Without outcome-based
+training it is plural on 0.86 (sd 0.28): seed 11 collapses, as in the first ablation, but
+seeds 12 to 15 hold. Switching off IPS or the modular temperatures changes nothing visible
+under AdamW. Under SGD (lr 4e-5) IPS raises the lowest entropy from 0.56 to 0.64 and
+plurality stays at 1.00 either way.
+
+So Run 11's character comes from the normalisation, not the modules. The first,
+single-seed ablation ranked outcome-based training second; on five seeds it looks more
+like protection against a bad draw.
+
 ## What this shows
 - The value layer changes behaviour with no hard constraint. One sentence of character
   changed 6 of 10 decisions. In miniature, that is the claim behind alignment by
